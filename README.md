@@ -26,6 +26,22 @@ cp .env.example .env        # then put your ElevenLabs API key in .env
 - `.env` and `audio_cache/` are git-ignored. Never commit your API key.
 - The 🗣 Voice button turns speech on and off. Opened as a plain file, the game stays silent.
 
+### Running on a server
+
+`app.py` is a Flask (WSGI) app. Start it with a WSGI server, from the project folder
+so `.env` and `audio_cache/` are found:
+
+```sh
+gunicorn -w 2 -b 127.0.0.1:8000 app:app
+```
+
+With uvicorn, add `--interface wsgi`. Without it uvicorn treats Flask as an ASGI app and
+every request fails with `Flask.__call__() missing 1 required positional argument: 'start_response'`:
+
+```sh
+uvicorn app:app --interface wsgi --host 127.0.0.1 --port 8000
+```
+
 | | Desktop | Phone |
 |---|---|---|
 | Move / drive | WASD or arrow keys | Thumb stick |
