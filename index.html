@@ -17,6 +17,7 @@ button[aria-pressed="true"]{background:var(--acc);color:#1b1204;border-color:var
 #view,#over{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:10px}
 #over{touch-action:none;cursor:crosshair;outline:none}
 #say{position:absolute;left:5%;right:5%;top:4%;text-align:center;font-weight:600;font-size:clamp(13px,2.2vw,20px);text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none}
+#say.k{color:#8dffb8}
 #sentence{color:var(--acc);text-align:center;padding:6px;min-height:34px}
 #panel{display:grid;grid-template-columns:3fr 2fr;gap:8px}
 #verbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -119,11 +120,11 @@ const touchText=s=>TOUCH?s.replace("Hold W to drive out","Push the stick up to d
 const VERBS=["Look at","Take","Use","Open","Push","Pull"];
 let S,verb,using,hover,sayT,pending;
 function reset(){
-  S={room:"attic",inv:[],drawer:false,torch:false,ikey:false,copen:false,copenA:0,found:false,gloves:false,seen:false,bed:0,moved:false,key:false,hatch:false,lid:0,dr:0,cover:false,cv:0,mkey:false,wopen:false,wa:0,hammer:false,beam:false,on:0,dopen:false,da:0,gen:false,ga:0,gopen:false,ckey:false,engine:false,car:{x:0,z:9,h:0,v:0}};
+  S={room:"attic",inv:[],drawer:false,torch:false,ikey:false,copen:false,copenA:0,found:false,gloves:false,seen:false,bed:0,moved:false,key:false,hatch:false,lid:0,dr:0,cover:false,cv:0,mkey:false,wopen:false,wa:0,hammer:false,beam:false,on:0,dopen:false,da:0,gen:false,ga:0,gopen:false,ckey:false,engine:false,kp:false,kfix:false,mL:false,mT:false,mG:false,box:false,tape:false,kride:false,car:{x:0,z:9,h:0,v:0}};
   verb=null;using=null;hover=null;clearTimeout(pending);pending=null;anim=null;fl=null;keys.clear();$("fly").style.display="none";setXmas(false);document.body.classList.remove("cine","earth");spawn("attic");
   say("Munich, 2100. Smog, drones, robots. And that humming under my bed.");ui();
 }
-function say(t){t=touchText(t);$("say").textContent=t;voice(t);clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
+function say(t){t=touchText(t);$("say").textContent=t;$("say").classList.remove("k");voice(t);clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
 const has=i=>S.inv.includes(i);
 
 /* hotspots as 3D boxes: [minx,miny,minz,maxx,maxy,maxz] */
@@ -147,6 +148,8 @@ const H={
   {n:"wall switch",b:[4.78,-5.15,10.7,5,-4.55,11.2]},
   ...WHEELS.map(([x,z],i)=>({n:"tire",i,b:[x-.17,-6.2,9+z-.38,x+.17,-5.45,9+z+.38]})),
   {n:"old car",b:[-.86,-5.9,6.8,.86,-4.75,11.2]},
+  {n:kName(),b:[4.35,-5.32,6.75,4.78,S.kfix?-4.55:-4.68,7.25]},
+  {n:"cardboard box",b:[-4.66,-5.25,12.36,-4.14,-4.9,12.84]},
   {n:"garage door",b:[-2.2,-6.2,13.9,2.2,-3.6,14.05]},
  ],
  lab:()=>[
@@ -175,7 +178,7 @@ function act(v,o,item){
    "emergency generator":S.gen?"Humming away nicely.":"An emergency generator with a big red lever.",
    "wall switch":"A switch labelled GARAGE.",
    "tire":"A fat old tire.",
-   "old car":"A 1970s coupe. Orange paint, vinyl roof, real chrome.",
+   "old car":S.tape?"A 1970s coupe. Orange paint, vinyl roof, real chrome.":"A 1970s coupe. Orange paint, vinyl roof, real chrome. The glovebox is shut.",
    "garage door":S.gopen?"Open road.":"The garage door. Closed.",
    "server racks":"Thousands of blinking lights. Someone pays a huge power bill.",
    "big screen":"WORLD NETWORK: CONTROL MODE. One switch can end it.",
@@ -187,6 +190,16 @@ function act(v,o,item){
    "hatch":"A hatch with a small brass keyhole.",
    "secret passage":"A ladder leads down into blue light.",
   };
+  if(n==="little robot"||n==="Kringle")return kringleAct(v,item);
+  if(n==="cardboard box"){
+    if(v==="Look at"&&!item)return say(S.box?"Just old newspaper left in it.":"A dusty cardboard box. Someone wrote XMAS on it in red marker.");
+    if(S.box)return say("Just old newspaper left in it.");
+    S.box=true;S.inv.push("fairy lights");sfx("click");return say("Under some old newspaper: a tangle of fairy lights!");
+  }
+  if(n==="old car"&&v==="Open"&&!item){
+    if(S.tape)return say("Just old road maps in the glovebox now.");
+    S.tape=true;S.inv.push("cassette");sfx("clunk");return say("I open the glovebox. A cassette, hand-labelled: CHRISTMAS SONGS.");
+  }
   if(n==="book"){
     if(!o.special)return say(v==="Look at"?"Just a normal book.":"Nothing hidden in this one.");
     if(S.ikey)return say("Just a hollow book now.");
@@ -215,6 +228,8 @@ function act(v,o,item){
     if(!has("car key"))return say("I need the key.");
     if(!S.gen)return say("Not in the dark.");
     if(!S.gopen)return say("Not with the garage door closed. I'd choke on the fumes.");
+    if(!S.kp)return say("Wait. That little robot on the workbench... I can't just leave it down here in the dark.");
+    if(!S.kfix)return say("Not yet. I promised to help Kringle remember Christmas.");
     return startCar();
   }
   if(v==="Look at"){
@@ -279,7 +294,7 @@ function enter(room){
   say(room==="lab"?"Down we go...":room==="garage"?"Through the door...":"Up we go...");ui();
 }
 const dark=()=>!!S.on&&!S.gen&&(S.room==="lab"||S.room==="garage");
-const DIRECT=["door","emergency generator","wall switch","tire","old car"];
+const DIRECT=["door","emergency generator","wall switch","tire","old car","little robot","Kringle","cardboard box"];
 function choose(o){
   if(anim||!o||fl)return;
   if(dark()){
@@ -306,9 +321,11 @@ const ICON={
   "flashlight":svg('<g transform="rotate(-40 24 24)"><rect x="5" y="19" width="24" height="11" rx="3" fill="#d8392f"/><rect x="9" y="19" width="3" height="11" fill="#8f1f1a"/><path d="M29 18l9-4v21l-9-4z" fill="#b9c2cf"/><rect x="38" y="14" width="3" height="21" rx="1" fill="#fff2a8"/><rect x="15" y="16" width="6" height="3" rx="1" fill="#333a48"/></g>'),
   "iron key":keyArt("#aab4c4","#5b6476"),
   "brass key":keyArt("#f2b63d","#8a5d12"),
+  "fairy lights":svg('<path d="M4 10q10 14 20 4t20 8M6 34q10-12 20-2t18-6" fill="none" stroke="#2f5d3a" stroke-width="2.5"/><g stroke="#000a" stroke-width=".8"><circle cx="10" cy="16" r="4" fill="#ff3b4e"/><circle cx="20" cy="17" r="4" fill="#ffe66b"/><circle cx="31" cy="13" r="4" fill="#4ee08a"/><circle cx="41" cy="20" r="4" fill="#4aa8ff"/><circle cx="12" cy="30" r="4" fill="#ffe66b"/><circle cx="24" cy="32" r="4" fill="#4aa8ff"/><circle cx="37" cy="29" r="4" fill="#ff3b4e"/></g>'),
+  "cassette":svg('<rect x="3" y="11" width="42" height="27" rx="3" fill="#2b2f3a" stroke="#8892a8" stroke-width="1.5"/><rect x="9" y="15" width="30" height="9" rx="1" fill="#f4e9d0"/><path d="M12 20h24" stroke="#d8392f" stroke-width="2"/><circle cx="16" cy="30" r="4" fill="#d9dde6"/><circle cx="32" cy="30" r="4" fill="#d9dde6"/><rect x="20" y="27" width="8" height="6" fill="#111"/>'),
   "gloves":svg('<g fill="#e08a2e" stroke="#7a4310" stroke-width="1.5" stroke-linejoin="round"><path d="M5 40V20q0-3 3-3t3 3V12q0-3 3-3t3 3v-3q0-3 3-3t3 3v6q4-4 6-1t-4 12v14z"/><path d="M27 42V28q0-3 3-3t3 3v-6q0-3 3-3t3 3v2q3-3 5-1t0 6l-3 6v7z"/></g><path d="M5 35h18M27 37h14" stroke="#38445c" stroke-width="5"/>'),
 };
-const ABOUT={"flashlight":"Batteries still good.","iron key":"A small iron key. Smells of old paper.","brass key":"A small brass key.","gloves":"Thick work gloves.","steel key":"A steel key. Still smells of coffee.","hammer":"A heavy hammer.","car key":"A car key on a faded leather tag."};
+const ABOUT={"flashlight":"Batteries still good.","iron key":"A small iron key. Smells of old paper.","brass key":"A small brass key.","gloves":"Thick work gloves.","steel key":"A steel key. Still smells of coffee.","hammer":"A heavy hammer.","car key":"A car key on a faded leather tag.","fairy lights":"A tangle of fairy lights. Some bulbs still work.","cassette":"A cassette labelled CHRISTMAS SONGS, in neat handwriting."};
 function ui(){
   $("verbs").replaceChildren(...VERBS.map(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",verb===v);b.onclick=()=>{verb=verb===v?null:v;using=null;ui()};return b}));
   const inv=$("inv");
@@ -323,6 +340,7 @@ function hintText(){
     if(dark()&&!S.beam)return "Click the flashlight in your inventory.";
     if(S.room==="lab")return S.dopen?"Walk through the door.":"There's a door on the wall behind you.";
     if(!S.gen)return "The emergency generator is on the wall to your right as you come in.";
+    const k=kringleHint();if(k)return k;
     if(!S.gopen)return "Find the GARAGE switch on a side wall.";
     if(!S.ckey)return "Check the tires of the car, one by one.";
     return "Click the old car to start it.";
@@ -853,12 +871,13 @@ function buildBad(){
   return m.build();
 }
 /* ---------- moving things: robots, self-driving cars, flyers ---------- */
-function buildRobot(){
-  const body=(shell,eye,hat)=>{const m=new Mesh();m.soft(-.24,.78,-.15,.24,1.45,.15,.1,shell,12);m.box(-.1,1.12,.15,.1,1.24,.165,eye,5);m.cyl(0,1.45,0,.06,.06,.09,[.1,.1,.12],12,8);
+function robotBody(shell,eye,hat){const m=new Mesh();m.soft(-.24,.78,-.15,.24,1.45,.15,.1,shell,12);m.box(-.1,1.12,.15,.1,1.24,.165,eye,5);m.cyl(0,1.45,0,.06,.06,.09,[.1,.1,.12],12,8);
     m.soft(-.17,1.52,-.15,.17,1.82,.15,.09,shell,12);m.box(-.12,1.65,.148,.12,1.72,.162,eye,5);
     if(hat){m.cyl(0,1.79,0,.19,.19,.06,[.95,.95,.95],2,12);m.cyl(0,1.84,0,.16,.02,.3,[.8,.06,.08],2,12);m.ball(0,2.15,0,.055,.055,.055,[.98,.98,.98],2,8)}
-    return m.build()};
-  const limb=(c,len,r)=>{const m=new Mesh();m.soft(-r,-len,-r,r,.02,r,r*.8,c,12);m.soft(-r*1.3,-len-.05,-r*1.2,r*1.3,-len+.07,r*2,r*.5,[.08,.08,.1],12);return m.build()};
+    return m.build()}
+function robotLimb(c,len,r){const m=new Mesh();m.soft(-r,-len,-r,r,.02,r,r*.8,c,12);m.soft(-r*1.3,-len-.05,-r*1.2,r*1.3,-len+.07,r*2,r*.5,[.08,.08,.1],12);return m.build()}
+function buildRobot(){
+  const body=robotBody,limb=robotLimb;
   return{bad:body([.16,.16,.18],[1,.05,.03]),good:body([.9,.86,.8],[.2,1,.8],true),legB:limb([.12,.12,.14],.76,.075),legG:limb([.75,.5,.3],.76,.075),armB:limb([.14,.14,.16],.6,.055),armG:limb([.85,.3,.25],.6,.055)};
 }
 function buildCar(shell,lamp){const m=new Mesh();
@@ -867,6 +886,12 @@ function buildCar(shell,lamp){const m=new Mesh();
   for(const z of[-.35,.35]){m.ball(1.09,.45,z,.04,.07,.1,[1,.96,.8],5,8);m.ball(-1.09,.45,z,.04,.06,.1,[1,.05,.03],5,8)}
   m.box(-.95,.38,-.527,.95,.41,.527,lamp,5);m.cyl(-.05,1.02,0,.12,.09,.12,[.2,.2,.23],12,10);m.cyl(-.05,1.09,0,.123,.123,.03,lamp,5,10);
   return m.build()}
+/* Kringle, the toy-delivery robot: dark eyes when off, amber once powered, green with its hat */
+function buildKringle(){const RED=[.78,.14,.1],GREEN=[.12,.42,.2];
+  return{off:robotBody(RED,[.06,.06,.07]),on:robotBody(RED,[1,.62,.12]),hat:robotBody(RED,[.25,1,.6],true),leg:robotLimb(GREEN,.76,.075),arm:robotLimb(GREEN,.6,.055)}}
+function buildGift(c){const m=new Mesh(),G=[1,.82,.3];
+  m.soft(-.22,-.22,-.22,.22,.22,.22,.03,c,12);m.box(-.225,-.225,-.05,.225,.225,.05,G,5);m.box(-.05,-.225,-.225,.05,.225,.225,G,5);
+  m.ball(-.08,.25,0,.08,.05,.04,G,5,8);m.ball(.08,.25,0,.08,.05,.04,G,5,8);return m.build()}
 /* ---------- underground garage and the 1970s coupe ---------- */
 const WHEELS=[[-.9,-1.42],[.9,-1.42],[-.9,1.45],[.9,1.45]],KEYWHEEL=2;
 function buildGarage(){
@@ -888,8 +913,9 @@ function buildGarage(){
   m.soft(4.86,F+1.1,10.75,5,F+1.6,11.15,.03,METAL,12);
   /* workbench, shelves, oil drums, spare parts */
   m.soft(4.1,F+.8,5.2,5,F+.9,7.4,.02,WOOD,1);for(const z of[5.3,7.25])m.box(4.2,F,z,4.9,F+.8,z+.08,METAL,12);
-  for(let k=0;k<7;k++)m.soft(4.4,F+.9,5.35+k*.28,4.62,F+1.02+(k%3)*.08,5.52+k*.28,.03,[[.6,.1,.1],[.1,.3,.5],[.4,.4,.42]][k%3],12);
+  for(let k=0;k<5;k++)m.soft(4.4,F+.9,5.35+k*.28,4.62,F+1.02+(k%3)*.08,5.52+k*.28,.03,[[.6,.1,.1],[.1,.3,.5],[.4,.4,.42]][k%3],12);
   for(const[x,z]of[[-4.4,12.6],[-3.7,13.1],[4.3,13]]){m.cyl(x,F,z,.34,.34,.95,[.16,.28,.4],12,18);for(const y of[.28,.66])m.cyl(x,F+y,z,.355,.355,.04,[.12,.2,.3],12,18)}
+  m.soft(-4.64,F+.95,12.38,-4.16,F+1.27,12.82,.02,[.55,.42,.26],1);m.box(-4.16,F+1.07,12.46,-4.152,F+1.16,12.74,[.8,.1,.08]);
   for(let k=0;k<3;k++){m.cyl(-4.55,F+k*.24,9.4,.38,.38,.22,[.025,.025,.028],2,18);m.cyl(-4.55,F+k*.24+.215,9.4,.17,.17,.012,[.4,.4,.44],12,18)}
   return m.build();
 }
@@ -935,6 +961,7 @@ function carParts(model,inside,fly,spin){
     L.push([MESH.wheel,mm(model,mm(trans(x+s*.12*fly,.36,z),mm(rotZ(1.5708*(1-fly)),rotY(spin))))]);
     if(fly>.9)L.push([MESH.thruster,mm(model,trans(x+s*.12,.16,z))]);
   }
+  if(S.kride)L.push(...kringleParts(mm(model,mm(trans(-.38,.68,-.3),scaleM(.28))),now()));
   return L;
 }
 const MESH={attic:buildAttic(),bed:buildBed(),drawer:buildDrawer(),torch:buildTorch(),key:buildKey(),lid:buildLid(),shaft:buildShaft(),ladder:buildLadder(),lab:buildLab(),lever:buildSwitch(),lamp:buildKnobGlow(),cover:buildCover(),holo:buildHolo(),homeBad:buildHome(false),homeGood:buildHome(true),bad:buildBad(),good:buildGood(),robot:buildRobot(),
@@ -942,7 +969,8 @@ const MESH={attic:buildAttic(),bed:buildBed(),drawer:buildDrawer(),torch:buildTo
   wallDoor:buildWallDoor(),garage:buildGarage(),rollDoor:buildRollDoor(),genLever:buildGenLever(),btnRed:buildButton([1,.1,.05]),btnGreen:buildButton([.1,1,.3]),
   labDoor:(()=>{const m=new Mesh();m.soft(-.82,-6.2,3.93,.82,-3.98,4.0,.02,[.24,.28,.35],3);m.box(-.015,-6.2,3.915,.015,-3.98,3.935,[.1,.85,1],5);m.ball(.5,-5.05,3.88,.13,.13,.05,[.7,.55,.2],12);return m.build()})(),
   plate:(()=>{const m=new Mesh();m.box(2.1,-3.02,-1.4,3.1,-2.96,-.4,[.5,.4,.12],12);for(let k=0;k<5;k++)m.box(2.15+k*.2,-3.03,-1.4,2.23+k*.2,-3.02,-.4,[.05,.05,.05]);return m.build()})(),
-  carBody:buildCarBody(),carCabin:buildCarCabin(),carDash:buildCarDash(),wheel:buildWheel(),thruster:buildThruster(),hammer:buildHammer(),shards:buildShards(),chestLid:buildChestLid(),gloves:buildGloves(),book:buildBook()};
+  carBody:buildCarBody(),carCabin:buildCarCabin(),carDash:buildCarDash(),wheel:buildWheel(),thruster:buildThruster(),hammer:buildHammer(),shards:buildShards(),chestLid:buildChestLid(),gloves:buildGloves(),book:buildBook(),
+  kringle:buildKringle(),gifts:[buildGift([.85,.1,.12]),buildGift([.1,.55,.25]),buildGift([.15,.35,.85])]};
 const SHADOW={attic:shadowMap(),lab:shadowMap(),garage:shadowMap()};
 const lightVP={
   attic:mm(persp(2.5,1,.2,12),lookAt([0,2.68,-.49],[0,0,-.8],[0,0,-1])),
@@ -1003,7 +1031,8 @@ function dynamics(zone,t){
   if(zone==="shaft")return[[MESH.shaft],[MESH.ladder]];
   if(zone==="garage"){const top=-3.6,k=1-.94*S.ga/1;
     const roll=mm(trans(0,top,0),mm(new Float32Array([1,0,0,0,0,k,0,0,0,0,1,0,0,0,0,1]),trans(0,-top,0)));
-    return[[MESH.garage],[MESH.rollDoor,roll],[MESH.genLever,mm(trans(-4.32,-5.35,6.5),rotZ(S.gen?-1.9:-.4))],[S.gopen?MESH.btnGreen:MESH.btnRed]]}
+    return[[MESH.garage],[MESH.rollDoor,roll],[MESH.genLever,mm(trans(-4.32,-5.35,6.5),rotZ(S.gen?-1.9:-.4))],[S.gopen?MESH.btnGreen:MESH.btnRed],
+      ...(S.kride?[]:kringleParts(mm(trans(4.55,-5.3,7.0),mm(rotY(-1.5708),scaleM(.33))),t))]}
   if(zone==="lab"){const pull=S.on?Math.min(1,(t-S.on)/450):0,lm=mm(trans(.8,-5.12,-1.55),rotX(-.55+pull*1.35));
     return[[MESH.lab],[MESH.lever,lm],[MESH.labDoor,trans(0,S.da*2.15,0)],...(S.on&&power("lab")<.5?[[MESH.plate]]:[]),[MESH.wallDoor,mm(trans(1.72,-5.22,-3.76),rotY(-S.wa))],...(S.wopen&&!S.hammer?[[MESH.hammer]]:[]),...(S.cover?[[MESH.shards]]:[]),
       ...(S.on&&pull>=1?[[MESH.lamp,lm]]:[]),...(power("lab")>.5?[[MESH.holo,mm(trans(-2.1,-5.0,-.9),rotY(t/2200))]]:[])]}
@@ -1072,36 +1101,39 @@ function engineSound(){
 /* Plays through the game's Web Audio context, so it works on iOS once audio is
    unlocked. Opened without the server, fetches fail and the game stays silent. */
 /* voiceBusy is true from the moment a line leaves the queue (while it downloads)
-   until it has finished playing, so only one line is ever in progress */
-let voiceOn=localStorage.getItem("voice")!=="off",voiceGen=0,voiceSrc=null,voiceBusy=false,voiceQ=[];
+   until it has finished playing, so only one line is ever in progress.
+   voiceWho is the speaker of the line playing now ("hero" or "kringle"). */
+let voiceOn=localStorage.getItem("voice")!=="off",voiceGen=0,voiceSrc=null,voiceWho=null,voiceBusy=false,voiceQ=[];
 const voiceBufs=new Map();
-function voiceStop(){voiceGen++;voiceQ=[];voiceBusy=false;if(voiceSrc){try{voiceSrc.stop()}catch(e){}voiceSrc=null}}
-async function voiceLoad(text){
-  if(!voiceBufs.has(text))voiceBufs.set(text,fetch("voice?text="+encodeURIComponent(text))
+function voiceStop(){voiceGen++;voiceQ=[];voiceBusy=false;voiceWho=null;if(voiceSrc){try{voiceSrc.stop()}catch(e){}voiceSrc=null}}
+async function voiceLoad({text,who}){
+  const key=who+"|"+text;
+  if(!voiceBufs.has(key))voiceBufs.set(key,fetch("voice?who="+who+"&text="+encodeURIComponent(text))
     .then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
     .then(b=>audio.decodeAudioData(b))
-    .catch(e=>{voiceBufs.delete(text);throw e}));
-  return voiceBufs.get(text);
+    .catch(e=>{voiceBufs.delete(key);throw e}));
+  return voiceBufs.get(key);
 }
 async function voicePlay(gen){
   if(gen!==voiceGen||voiceBusy||!voiceQ.length)return;
   voiceBusy=true;
-  const text=voiceQ.shift();
+  const line=voiceQ.shift();
   if(voiceQ.length)voiceLoad(voiceQ[0]).catch(()=>{});  /* fetch the next line while this one plays */
-  let buf=null;try{buf=await voiceLoad(text)}catch(e){}
+  let buf=null;try{buf=await voiceLoad(line)}catch(e){}
   if(gen!==voiceGen)return;  /* interrupted while loading */
   if(!buf){voiceBusy=false;return voicePlay(gen)}  /* skip a line that failed to load */
   const src=audio.createBufferSource(),g=audio.createGain();
   g.gain.value=1.6;src.buffer=buf;src.connect(g).connect(audio.destination);
-  src.onended=()=>{if(voiceSrc===src){voiceSrc=null;voiceBusy=false;voicePlay(gen)}};
-  voiceSrc=src;src.start();
+  src.onended=()=>{if(voiceSrc===src){voiceSrc=null;voiceWho=null;voiceBusy=false;voicePlay(gen)}};
+  voiceSrc=src;voiceWho=line.who;src.start();
 }
-/* voice(text) interrupts whatever is being said; voice(text,true) queues behind it */
-function voice(text,queue){
+/* voice(text) interrupts whatever is being said; voice(text,true) queues behind it.
+   who picks the voice: "hero" (default, also the narrator) or "kringle" */
+function voice(text,queue,who="hero"){
   text=(text||"").trim();
   if(!text||!voiceOn||!audio||location.protocol==="file:")return;
   if(!queue)voiceStop();
-  voiceQ.push(text);voicePlay(voiceGen);
+  voiceQ.push({text,who});voicePlay(voiceGen);
 }
 function toggleVoice(){
   voiceOn=!voiceOn;localStorage.setItem("voice",voiceOn?"on":"off");
@@ -1109,6 +1141,98 @@ function toggleVoice(){
 }
 $("voice").setAttribute("aria-pressed",voiceOn);
 $("voice").onclick=toggleVoice;
+/* ---------- Kringle, the last robot that remembers Christmas ---------- */
+/* kringle-lines: everything in this block is spoken in Kringle's voice (app.py reads it) */
+const KL={
+  boot:"Boot sequence complete. Kringle, toy delivery unit, online! Hello! Is it December the twenty-fourth yet?",
+  lost:"Wait. Where is everybody? The streets used to be full of lights and songs. And my memory is all scrambled.",
+  ask:"I remember pieces. Something about lights. A song. And giving things away. Can you help me remember?",
+  lights:"Lights! Tiny lights on every tree and in every window. The whole street used to glow!",
+  song:"I know this song! We sang it on every delivery round. All the children sang along!",
+  gift:"A present? For me? Oh... now I remember. Christmas means giving things to each other!",
+  done:"My memory is back! And look what was in my chest hatch: my hat! Take me with you. Christmas needs delivering.",
+  ready:"Ready when you are! I'll ride in the passenger seat.",
+  torch:"Too bright! I'm a robot, not a moth.",
+  nope:"Hmm. That doesn't ring any bells. And I know a lot about bells.",
+  fly:"We're flying! I haven't flown since my last delivery round!",
+  drop:"Presents away! One for every rooftop!",
+  merry:"Merry Christmas!",
+};
+/* end kringle-lines */
+
+/* Kringle's lines appear in green and play one after another */
+function kSay(...lines){
+  lines=lines.map(touchText);
+  lines.forEach((l,i)=>voice(l,i>0,"kringle"));
+  let i=0;
+  const show=()=>{const l=lines[i++];$("say").textContent="Kringle: "+l;$("say").classList.add("k");clearTimeout(sayT);
+    sayT=setTimeout(i<lines.length?show:()=>{$("say").textContent="";$("say").classList.remove("k")},1800+l.length*55)};
+  show();
+}
+/* a tiny original jingle from the cassette */
+function jingle(){
+  if(!audio||!musicOn)return;
+  const N=[[67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[69,1],[69,1],[74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[67,1],[67,1],[76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,2]];
+  let at=audio.currentTime+.05;
+  for(const[n,d]of N){const o=audio.createOscillator(),v=audio.createGain(),len=d*.22;
+    o.type="triangle";o.frequency.value=440*Math.pow(2,(n-69)/12);
+    v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(.12,at+.02);v.gain.exponentialRampToValueAtTime(.001,at+len*.95);
+    o.connect(v).connect(audio.destination);o.start(at);o.stop(at+len);at+=len}
+}
+const kName=()=>S.kp?"Kringle":"little robot";
+const memories=()=>(S.mL?1:0)+(S.mT?1:0)+(S.mG?1:0);
+function remember(line){
+  if(memories()<3)return kSay(line);
+  S.kfix=true;sfx("click");kSay(line,KL.done);
+}
+function kringleAct(v,item){
+  if(v==="Look at"&&!item)return say(!S.kp?"A little red robot on the workbench. Dented and dusty. A tag says: KRINGLE, TOY DELIVERY UNIT, 2031.":
+    S.kfix?"Kringle, in a slightly squashed Santa hat. Ready to roll.":"Kringle. Its eyes flicker while it tries to remember.");
+  if(!S.kp){
+    if(item)return say("It's switched off.");
+    if(!S.gen)return say("Dead. There's a charging plug on its back, but there's no power down here.");
+    S.kp=true;sfx("start");return kSay(KL.boot,KL.lost,KL.ask);
+  }
+  if(!item)return kSay(S.kfix?KL.ready:KL.ask);
+  if(item==="flashlight")return kSay(KL.torch);
+  if(item==="fairy lights"){S.mL=true;S.inv=S.inv.filter(i=>i!==item);return remember(KL.lights)}
+  if(item==="gloves"){S.mG=true;S.inv=S.inv.filter(i=>i!==item);return remember(KL.gift)}
+  if(item==="cassette"){
+    S.mT=true;S.inv=S.inv.filter(i=>i!==item);say("Kringle clicks the cassette into a slot in its chest.");
+    const run=S;setTimeout(()=>{if(S===run)jingle()},2200);setTimeout(()=>{if(S===run)remember(KL.song)},7400);return;
+  }
+  return kSay(KL.nope);
+}
+function kringleHint(){
+  if(!S.kp)return"The little robot on the workbench. Click it now that there's power.";
+  if(S.kfix)return"";
+  if(!S.mL)return has("fairy lights")?"Click 'fairy lights' in the inventory, then Kringle.":"Open the cardboard box on the oil drums by the garage door.";
+  if(!S.mT)return has("cassette")?"Click 'cassette' in the inventory, then Kringle.":"Open the old car. Maybe there's music in the glovebox.";
+  if(!S.mG)return"Click 'gloves' in the inventory, then Kringle. Everyone likes a present.";
+  return"";
+}
+/* the robot itself: body, legs and arms; the arms move while Kringle talks */
+function kringleParts(base,t){
+  const K=MESH.kringle,body=S.kfix?K.hat:S.kp?K.on:K.off,T=t/1000;
+  const talk=!!voiceSrc&&voiceWho==="kringle",b=mm(base,trans(0,S.kp?Math.sin(T*2.2)*.015:0,0));
+  const L=[[body,b]];
+  for(const s of[-1,1])L.push([K.leg,mm(b,trans(s*.12,.8,0))],[K.arm,mm(b,mm(trans(s*.31,1.38,0),rotX(talk?-.5+Math.sin(T*9)*.45*s:0)))]);
+  return L;
+}
+/* presents dropped from the flying car over the warming city */
+function giftDraws(age){
+  const L=[];
+  if(!S.kride)return L;
+  fl.gifts=fl.gifts||[];
+  for(let i=0;i<20;i++){
+    const r=14+i*.33,dt=age-r;
+    if(dt<0||dt>5)continue;
+    if(!fl.gifts[i]){const a=flightPose(r).p,b=flightPose(r+.05).p;fl.gifts[i]={p:add(a,[0,-.4,0]),v:mul(sub(b,a),12)}}
+    const g=fl.gifts[i],p=add(add(g.p,mul(g.v,dt)),[0,-5*dt*dt,0]);
+    L.push([MESH.gifts[i%3],mm(trans(...p),mm(rotY(dt*3+i),rotX(dt*2)))]);
+  }
+  return L;
+}
 /* ---------- Earth data (hand-drawn, approximate coastlines) ---------- */
 const poly=s=>s.split(" ").map(p=>p.split(",").map(Number));
 const LAND=[
@@ -1204,7 +1328,7 @@ const carY=z=>-6.2+Math.max(0,Math.min(1,(z-14)/10))*3.35;
 const carPitch=z=>{const a=(carY(z+1.4)-carY(z-1.4))/2.8;return Math.atan(a)};
 function carMatrix(c){return mm(trans(c.x,carY(c.z),c.z),mm(rotY(c.h),rotX(-carPitch(c.z))))}
 function startCar(){
-  clearTimeout(pending);S.engine=true;S.room="car";S.inv=S.inv.filter(i=>i!=="car key");hover=null;verb=using=null;keys.clear();
+  clearTimeout(pending);S.engine=true;S.kride=true;S.room="car";S.inv=S.inv.filter(i=>i!=="car key");hover=null;verb=using=null;keys.clear();
   pl.yaw=0;pl.pitch=-.12;sfx("start");say("VROOOM! She still runs. Hold W to drive out.");ui();
 }
 function driveStep(dt){
@@ -1320,6 +1444,7 @@ function renderScene(t){
     /* a soft fill light so the flying car does not turn into a silhouette */
     if(fl){gl.uniform3fv(P.u("uLP[0]"),add(cam.e,[0,1.5,0]));gl.uniform3fv(P.u("uLC[0]"),[22,17,13])}
     for(const[x,mat]of carParts(M,inside,fold,spin))drawMesh(P,x,mat);
+    if(fl)for(const[x,mat]of giftDraws((now()-fl.t0)/1000))drawMesh(P,x,mat);
   }
   if(zones.includes("lab")&&!S.cover&&!fl){apply("lab");gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
     drawMesh(P,MESH.cover,trans(.8,-5.12,-1.83));gl.depthMask(true);gl.disable(gl.BLEND)}
@@ -1395,9 +1520,10 @@ function frame(t){
     let cap="";for(const[at,text]of CAPTIONS)if(age>=at)cap=text;
     if(TOUCH)cap=cap.replace("press R to play again","double-tap to play again");
     const merry=age>=END+7;
-    if($("caption").textContent!==cap){$("caption").textContent=cap;if(!merry)voice(cap)}
+    if($("caption").textContent!==cap){$("caption").textContent=cap;if(!merry)voice(cap,true)}
     const onEarth=age>=END;document.body.classList.toggle("earth",merry);
-    if(merry&&!fl.merry){fl.merry=true;voice("Merry Christmas!")}
+    fl.said=fl.said||{};
+    for(const[at,line]of[[8.6,KL.fly],[14.4,KL.drop],[END+7,KL.merry]])if(age>=at&&!fl.said[at]&&S.kride){fl.said[at]=true;voice(line,true,"kringle")}
     if(!onEarth){
       flightCamera(age);
       renderScene(t);post(t,smooth(18.8,END,age),0);

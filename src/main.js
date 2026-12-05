@@ -93,7 +93,7 @@ const carY=z=>-6.2+Math.max(0,Math.min(1,(z-14)/10))*3.35;
 const carPitch=z=>{const a=(carY(z+1.4)-carY(z-1.4))/2.8;return Math.atan(a)};
 function carMatrix(c){return mm(trans(c.x,carY(c.z),c.z),mm(rotY(c.h),rotX(-carPitch(c.z))))}
 function startCar(){
-  clearTimeout(pending);S.engine=true;S.room="car";S.inv=S.inv.filter(i=>i!=="car key");hover=null;verb=using=null;keys.clear();
+  clearTimeout(pending);S.engine=true;S.kride=true;S.room="car";S.inv=S.inv.filter(i=>i!=="car key");hover=null;verb=using=null;keys.clear();
   pl.yaw=0;pl.pitch=-.12;sfx("start");say("VROOOM! She still runs. Hold W to drive out.");ui();
 }
 function driveStep(dt){
@@ -209,6 +209,7 @@ function renderScene(t){
     /* a soft fill light so the flying car does not turn into a silhouette */
     if(fl){gl.uniform3fv(P.u("uLP[0]"),add(cam.e,[0,1.5,0]));gl.uniform3fv(P.u("uLC[0]"),[22,17,13])}
     for(const[x,mat]of carParts(M,inside,fold,spin))drawMesh(P,x,mat);
+    if(fl)for(const[x,mat]of giftDraws((now()-fl.t0)/1000))drawMesh(P,x,mat);
   }
   if(zones.includes("lab")&&!S.cover&&!fl){apply("lab");gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
     drawMesh(P,MESH.cover,trans(.8,-5.12,-1.83));gl.depthMask(true);gl.disable(gl.BLEND)}
@@ -284,9 +285,10 @@ function frame(t){
     let cap="";for(const[at,text]of CAPTIONS)if(age>=at)cap=text;
     if(TOUCH)cap=cap.replace("press R to play again","double-tap to play again");
     const merry=age>=END+7;
-    if($("caption").textContent!==cap){$("caption").textContent=cap;if(!merry)voice(cap)}
+    if($("caption").textContent!==cap){$("caption").textContent=cap;if(!merry)voice(cap,true)}
     const onEarth=age>=END;document.body.classList.toggle("earth",merry);
-    if(merry&&!fl.merry){fl.merry=true;voice("Merry Christmas!")}
+    fl.said=fl.said||{};
+    for(const[at,line]of[[8.6,KL.fly],[14.4,KL.drop],[END+7,KL.merry]])if(age>=at&&!fl.said[at]&&S.kride){fl.said[at]=true;voice(line,true,"kringle")}
     if(!onEarth){
       flightCamera(age);
       renderScene(t);post(t,smooth(18.8,END,age),0);

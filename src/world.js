@@ -260,12 +260,13 @@ function buildBad(){
   return m.build();
 }
 /* ---------- moving things: robots, self-driving cars, flyers ---------- */
-function buildRobot(){
-  const body=(shell,eye,hat)=>{const m=new Mesh();m.soft(-.24,.78,-.15,.24,1.45,.15,.1,shell,12);m.box(-.1,1.12,.15,.1,1.24,.165,eye,5);m.cyl(0,1.45,0,.06,.06,.09,[.1,.1,.12],12,8);
+function robotBody(shell,eye,hat){const m=new Mesh();m.soft(-.24,.78,-.15,.24,1.45,.15,.1,shell,12);m.box(-.1,1.12,.15,.1,1.24,.165,eye,5);m.cyl(0,1.45,0,.06,.06,.09,[.1,.1,.12],12,8);
     m.soft(-.17,1.52,-.15,.17,1.82,.15,.09,shell,12);m.box(-.12,1.65,.148,.12,1.72,.162,eye,5);
     if(hat){m.cyl(0,1.79,0,.19,.19,.06,[.95,.95,.95],2,12);m.cyl(0,1.84,0,.16,.02,.3,[.8,.06,.08],2,12);m.ball(0,2.15,0,.055,.055,.055,[.98,.98,.98],2,8)}
-    return m.build()};
-  const limb=(c,len,r)=>{const m=new Mesh();m.soft(-r,-len,-r,r,.02,r,r*.8,c,12);m.soft(-r*1.3,-len-.05,-r*1.2,r*1.3,-len+.07,r*2,r*.5,[.08,.08,.1],12);return m.build()};
+    return m.build()}
+function robotLimb(c,len,r){const m=new Mesh();m.soft(-r,-len,-r,r,.02,r,r*.8,c,12);m.soft(-r*1.3,-len-.05,-r*1.2,r*1.3,-len+.07,r*2,r*.5,[.08,.08,.1],12);return m.build()}
+function buildRobot(){
+  const body=robotBody,limb=robotLimb;
   return{bad:body([.16,.16,.18],[1,.05,.03]),good:body([.9,.86,.8],[.2,1,.8],true),legB:limb([.12,.12,.14],.76,.075),legG:limb([.75,.5,.3],.76,.075),armB:limb([.14,.14,.16],.6,.055),armG:limb([.85,.3,.25],.6,.055)};
 }
 function buildCar(shell,lamp){const m=new Mesh();
@@ -274,6 +275,12 @@ function buildCar(shell,lamp){const m=new Mesh();
   for(const z of[-.35,.35]){m.ball(1.09,.45,z,.04,.07,.1,[1,.96,.8],5,8);m.ball(-1.09,.45,z,.04,.06,.1,[1,.05,.03],5,8)}
   m.box(-.95,.38,-.527,.95,.41,.527,lamp,5);m.cyl(-.05,1.02,0,.12,.09,.12,[.2,.2,.23],12,10);m.cyl(-.05,1.09,0,.123,.123,.03,lamp,5,10);
   return m.build()}
+/* Kringle, the toy-delivery robot: dark eyes when off, amber once powered, green with its hat */
+function buildKringle(){const RED=[.78,.14,.1],GREEN=[.12,.42,.2];
+  return{off:robotBody(RED,[.06,.06,.07]),on:robotBody(RED,[1,.62,.12]),hat:robotBody(RED,[.25,1,.6],true),leg:robotLimb(GREEN,.76,.075),arm:robotLimb(GREEN,.6,.055)}}
+function buildGift(c){const m=new Mesh(),G=[1,.82,.3];
+  m.soft(-.22,-.22,-.22,.22,.22,.22,.03,c,12);m.box(-.225,-.225,-.05,.225,.225,.05,G,5);m.box(-.05,-.225,-.225,.05,.225,.225,G,5);
+  m.ball(-.08,.25,0,.08,.05,.04,G,5,8);m.ball(.08,.25,0,.08,.05,.04,G,5,8);return m.build()}
 /* ---------- underground garage and the 1970s coupe ---------- */
 const WHEELS=[[-.9,-1.42],[.9,-1.42],[-.9,1.45],[.9,1.45]],KEYWHEEL=2;
 function buildGarage(){
@@ -295,8 +302,9 @@ function buildGarage(){
   m.soft(4.86,F+1.1,10.75,5,F+1.6,11.15,.03,METAL,12);
   /* workbench, shelves, oil drums, spare parts */
   m.soft(4.1,F+.8,5.2,5,F+.9,7.4,.02,WOOD,1);for(const z of[5.3,7.25])m.box(4.2,F,z,4.9,F+.8,z+.08,METAL,12);
-  for(let k=0;k<7;k++)m.soft(4.4,F+.9,5.35+k*.28,4.62,F+1.02+(k%3)*.08,5.52+k*.28,.03,[[.6,.1,.1],[.1,.3,.5],[.4,.4,.42]][k%3],12);
+  for(let k=0;k<5;k++)m.soft(4.4,F+.9,5.35+k*.28,4.62,F+1.02+(k%3)*.08,5.52+k*.28,.03,[[.6,.1,.1],[.1,.3,.5],[.4,.4,.42]][k%3],12);
   for(const[x,z]of[[-4.4,12.6],[-3.7,13.1],[4.3,13]]){m.cyl(x,F,z,.34,.34,.95,[.16,.28,.4],12,18);for(const y of[.28,.66])m.cyl(x,F+y,z,.355,.355,.04,[.12,.2,.3],12,18)}
+  m.soft(-4.64,F+.95,12.38,-4.16,F+1.27,12.82,.02,[.55,.42,.26],1);m.box(-4.16,F+1.07,12.46,-4.152,F+1.16,12.74,[.8,.1,.08]);
   for(let k=0;k<3;k++){m.cyl(-4.55,F+k*.24,9.4,.38,.38,.22,[.025,.025,.028],2,18);m.cyl(-4.55,F+k*.24+.215,9.4,.17,.17,.012,[.4,.4,.44],12,18)}
   return m.build();
 }
@@ -342,6 +350,7 @@ function carParts(model,inside,fly,spin){
     L.push([MESH.wheel,mm(model,mm(trans(x+s*.12*fly,.36,z),mm(rotZ(1.5708*(1-fly)),rotY(spin))))]);
     if(fly>.9)L.push([MESH.thruster,mm(model,trans(x+s*.12,.16,z))]);
   }
+  if(S.kride)L.push(...kringleParts(mm(model,mm(trans(-.38,.68,-.3),scaleM(.28))),now()));
   return L;
 }
 const MESH={attic:buildAttic(),bed:buildBed(),drawer:buildDrawer(),torch:buildTorch(),key:buildKey(),lid:buildLid(),shaft:buildShaft(),ladder:buildLadder(),lab:buildLab(),lever:buildSwitch(),lamp:buildKnobGlow(),cover:buildCover(),holo:buildHolo(),homeBad:buildHome(false),homeGood:buildHome(true),bad:buildBad(),good:buildGood(),robot:buildRobot(),
@@ -349,7 +358,8 @@ const MESH={attic:buildAttic(),bed:buildBed(),drawer:buildDrawer(),torch:buildTo
   wallDoor:buildWallDoor(),garage:buildGarage(),rollDoor:buildRollDoor(),genLever:buildGenLever(),btnRed:buildButton([1,.1,.05]),btnGreen:buildButton([.1,1,.3]),
   labDoor:(()=>{const m=new Mesh();m.soft(-.82,-6.2,3.93,.82,-3.98,4.0,.02,[.24,.28,.35],3);m.box(-.015,-6.2,3.915,.015,-3.98,3.935,[.1,.85,1],5);m.ball(.5,-5.05,3.88,.13,.13,.05,[.7,.55,.2],12);return m.build()})(),
   plate:(()=>{const m=new Mesh();m.box(2.1,-3.02,-1.4,3.1,-2.96,-.4,[.5,.4,.12],12);for(let k=0;k<5;k++)m.box(2.15+k*.2,-3.03,-1.4,2.23+k*.2,-3.02,-.4,[.05,.05,.05]);return m.build()})(),
-  carBody:buildCarBody(),carCabin:buildCarCabin(),carDash:buildCarDash(),wheel:buildWheel(),thruster:buildThruster(),hammer:buildHammer(),shards:buildShards(),chestLid:buildChestLid(),gloves:buildGloves(),book:buildBook()};
+  carBody:buildCarBody(),carCabin:buildCarCabin(),carDash:buildCarDash(),wheel:buildWheel(),thruster:buildThruster(),hammer:buildHammer(),shards:buildShards(),chestLid:buildChestLid(),gloves:buildGloves(),book:buildBook(),
+  kringle:buildKringle(),gifts:[buildGift([.85,.1,.12]),buildGift([.1,.55,.25]),buildGift([.15,.35,.85])]};
 const SHADOW={attic:shadowMap(),lab:shadowMap(),garage:shadowMap()};
 const lightVP={
   attic:mm(persp(2.5,1,.2,12),lookAt([0,2.68,-.49],[0,0,-.8],[0,0,-1])),
@@ -410,7 +420,8 @@ function dynamics(zone,t){
   if(zone==="shaft")return[[MESH.shaft],[MESH.ladder]];
   if(zone==="garage"){const top=-3.6,k=1-.94*S.ga/1;
     const roll=mm(trans(0,top,0),mm(new Float32Array([1,0,0,0,0,k,0,0,0,0,1,0,0,0,0,1]),trans(0,-top,0)));
-    return[[MESH.garage],[MESH.rollDoor,roll],[MESH.genLever,mm(trans(-4.32,-5.35,6.5),rotZ(S.gen?-1.9:-.4))],[S.gopen?MESH.btnGreen:MESH.btnRed]]}
+    return[[MESH.garage],[MESH.rollDoor,roll],[MESH.genLever,mm(trans(-4.32,-5.35,6.5),rotZ(S.gen?-1.9:-.4))],[S.gopen?MESH.btnGreen:MESH.btnRed],
+      ...(S.kride?[]:kringleParts(mm(trans(4.55,-5.3,7.0),mm(rotY(-1.5708),scaleM(.33))),t))]}
   if(zone==="lab"){const pull=S.on?Math.min(1,(t-S.on)/450):0,lm=mm(trans(.8,-5.12,-1.55),rotX(-.55+pull*1.35));
     return[[MESH.lab],[MESH.lever,lm],[MESH.labDoor,trans(0,S.da*2.15,0)],...(S.on&&power("lab")<.5?[[MESH.plate]]:[]),[MESH.wallDoor,mm(trans(1.72,-5.22,-3.76),rotY(-S.wa))],...(S.wopen&&!S.hammer?[[MESH.hammer]]:[]),...(S.cover?[[MESH.shards]]:[]),
       ...(S.on&&pull>=1?[[MESH.lamp,lm]]:[]),...(power("lab")>.5?[[MESH.holo,mm(trans(-2.1,-5.0,-.9),rotY(t/2200))]]:[])]}

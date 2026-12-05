@@ -1,7 +1,9 @@
 """Serves Earth Rescue 2100 and voices its text with ElevenLabs.
 
   GET /                 the game (index.html)
-  GET /voice?text=...   mp3 of one line of game text, cached in audio_cache/
+  GET /voice?text=...&who=hero|kringle
+                        mp3 of one line of game text in that character's voice,
+                        cached in audio_cache/
 
 Only text that appears in the game can be voiced: the allowlist is read from
 index.html, so the endpoint can't be used to spend credits on other text.
@@ -27,9 +29,15 @@ app = Flask(__name__, static_folder=None)
 tts = TTS(
     api_key=os.environ.get("ELEVENLABS_API_KEY"),
     cache_dir=os.environ.get("AUDIO_CACHE_DIR", ROOT / "audio_cache"),
-    voice_id=os.environ.get("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb"),
     model_id=os.environ.get("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2"),
 )
+
+
+# Who speaks in which voice. "hero" is also the narrator.
+VOICES = {
+    "hero": os.environ.get("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb"),
+    "kringle": os.environ.get("ELEVENLABS_VOICE_KRINGLE", "IKne3meq5aSn9XLyUdCD"),
+}
 
 
 def touch_text(s):
@@ -56,16 +64,31 @@ def game_texts(source):
     return {normalize(t) for t in found} | {normalize(touch_text(t)) for t in found}
 
 
-_allowed = {"mtime": None, "texts": set()}
+def kringle_texts(source):
+    """Lines in the kringle-lines block of src/kringle.js: spoken in Kringle's voice."""
+    block = re.search(r"/\* kringle-lines.*?\*/(.*?)/\* end kringle-lines \*/", source, re.S)
+    return game_texts(block.group(1)) if block else set()
+
+
+_allowed = {"mtime": None, "texts": set(), "kringle": set()}
+
+
+def _load():
+    """Read the game texts, again whenever index.html is rebuilt."""
+    mtime = GAME.stat().st_mtime
+    if mtime != _allowed["mtime"]:
+        source = GAME.read_text(encoding="utf-8")
+        _allowed.update(mtime=mtime, texts=game_texts(source), kringle=kringle_texts(source))
+    return _allowed
 
 
 def allowed_texts():
-    """The allowlist, re-read whenever index.html is rebuilt."""
-    mtime = GAME.stat().st_mtime
-    if mtime != _allowed["mtime"]:
-        _allowed["texts"] = game_texts(GAME.read_text(encoding="utf-8"))
-        _allowed["mtime"] = mtime
-    return _allowed["texts"]
+    return _load()["texts"]
+
+
+def speaker_of(text):
+    """Who says this line, for prewarm: Kringle for his lines, otherwise the hero."""
+    return "kringle" if normalize(text) in _load()["kringle"] else "hero"
 
 
 @app.route("/")
@@ -76,10 +99,11 @@ def index():
 @app.route("/voice")
 def voice():
     text = normalize(request.args.get("text", ""))
-    if not text or text not in allowed_texts():
+    who = request.args.get("who", "hero")
+    if not text or text not in allowed_texts() or who not in VOICES:
         abort(404)
     try:
-        path = tts.get_audio(text)
+        path = tts.get_audio(text, VOICES[who])
     except TTSError as e:
         app.logger.error("TTS failed: %s", e)
         return jsonify(error="Text-to-speech failed"), 502
@@ -88,13 +112,13 @@ def voice():
 
 @app.cli.command("prewarm")
 def prewarm():
-    """Generate and cache audio for every game text up front."""
+    """Generate and cache audio for every game text up front, each in its speaker's voice."""
     texts = sorted(allowed_texts())
-    new = [t for t in texts if not tts.path_for(t).exists()]
+    new = [t for t in texts if not tts.path_for(t, VOICES[speaker_of(t)]).exists()]
     click.echo(f"{len(texts)} texts, {len(texts) - len(new)} already cached, {len(new)} to generate")
     for i, t in enumerate(new, 1):
         try:
-            tts.get_audio(t)
+            tts.get_audio(t, VOICES[speaker_of(t)])
             click.echo(f"[{i}/{len(new)}] {t}")
         except TTSError as e:
             click.echo(f"[{i}/{len(new)}] FAILED {t}: {e}", err=True)

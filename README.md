@@ -2,6 +2,8 @@
 
 A 3D point-and-click adventure that runs in the browser. In the year 2100 robots have taken over the world and nobody celebrates Christmas any more. Can you save humanity?
 
+After the AI is switched off, one robot is still awake: **Kringle**, a little toy-delivery robot from 2031 in the garage. Help it remember what Christmas was, and it comes along to bring Christmas back.
+
 ## Play
 
 Open `index.html` in a current browser (WebGL2 required). No server or dependencies are needed.
@@ -10,7 +12,7 @@ Open `index.html` in a current browser (WebGL2 required). No server or dependenc
 
 Run the Flask server to hear every line of the game spoken, with voices from
 [ElevenLabs](https://elevenlabs.io): the intro story, everything the hero says,
-hints, flight captions and the ending.
+hints, flight captions and the ending. Kringle has a voice of its own.
 
 ```sh
 python3 -m venv .venv
@@ -19,6 +21,9 @@ cp .env.example .env        # then put your ElevenLabs API key in .env
 .venv/bin/python app.py     # open http://localhost:5000
 ```
 
+- Voices are set in `.env`: `ELEVENLABS_VOICE_ID` for the hero and narrator,
+  `ELEVENLABS_VOICE_KRINGLE` for Kringle (any voice ID from your ElevenLabs voice library).
+  Kringle's lines are the `kringle-lines` block in `src/kringle.js`.
 - Each line is generated once and cached in `audio_cache/`, so replaying costs nothing.
   `.venv/bin/flask --app app prewarm` generates all lines up front.
 - Only text that appears in the game can be voiced (the server reads it from `index.html`),

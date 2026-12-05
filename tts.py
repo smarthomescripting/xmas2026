@@ -24,37 +24,36 @@ def normalize(text):
 
 
 class TTS:
-    def __init__(self, api_key, cache_dir, voice_id, model_id):
+    def __init__(self, api_key, cache_dir, model_id):
         if not api_key:
             raise TTSError("ELEVENLABS_API_KEY is not set (put it in .env)")
         self.api_key = api_key
-        self.voice_id = voice_id
         self.model_id = model_id
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._locks = {}
         self._guard = threading.Lock()
 
-    def path_for(self, text):
-        key = f"{self.voice_id}|{self.model_id}|{normalize(text)}"
+    def path_for(self, text, voice_id):
+        key = f"{voice_id}|{self.model_id}|{normalize(text)}"
         return self.cache_dir / (hashlib.sha256(key.encode("utf-8")).hexdigest() + ".mp3")
 
-    def get_audio(self, text):
-        """Return the path to the mp3 for `text`, calling ElevenLabs only on a cache miss."""
-        path = self.path_for(text)
+    def get_audio(self, text, voice_id):
+        """Return the path to the mp3 for `text` in `voice_id`, calling ElevenLabs only on a cache miss."""
+        path = self.path_for(text, voice_id)
         if path.exists():
             return path
         with self._guard:
             lock = self._locks.setdefault(path.name, threading.Lock())
         with lock:  # one ElevenLabs call per text, even with parallel requests
             if not path.exists():
-                self._write_atomic(path, self._synthesize(normalize(text)))
+                self._write_atomic(path, self._synthesize(normalize(text), voice_id))
         return path
 
-    def _synthesize(self, text):
+    def _synthesize(self, text, voice_id):
         try:
             resp = requests.post(
-                API_URL.format(voice_id=self.voice_id),
+                API_URL.format(voice_id=voice_id),
                 params={"output_format": "mp3_44100_128"},
                 headers={"xi-api-key": self.api_key, "Accept": "audio/mpeg"},
                 json={"text": text, "model_id": self.model_id},

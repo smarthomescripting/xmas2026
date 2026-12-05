@@ -6,11 +6,11 @@ const touchText=s=>TOUCH?s.replace("Hold W to drive out","Push the stick up to d
 const VERBS=["Look at","Take","Use","Open","Push","Pull"];
 let S,verb,using,hover,sayT,pending;
 function reset(){
-  S={room:"attic",inv:[],drawer:false,torch:false,ikey:false,copen:false,copenA:0,found:false,gloves:false,seen:false,bed:0,moved:false,key:false,hatch:false,lid:0,dr:0,cover:false,cv:0,mkey:false,wopen:false,wa:0,hammer:false,beam:false,on:0,dopen:false,da:0,gen:false,ga:0,gopen:false,ckey:false,engine:false,car:{x:0,z:9,h:0,v:0}};
+  S={room:"attic",inv:[],drawer:false,torch:false,ikey:false,copen:false,copenA:0,found:false,gloves:false,seen:false,bed:0,moved:false,key:false,hatch:false,lid:0,dr:0,cover:false,cv:0,mkey:false,wopen:false,wa:0,hammer:false,beam:false,on:0,dopen:false,da:0,gen:false,ga:0,gopen:false,ckey:false,engine:false,kp:false,kfix:false,mL:false,mT:false,mG:false,box:false,tape:false,kride:false,car:{x:0,z:9,h:0,v:0}};
   verb=null;using=null;hover=null;clearTimeout(pending);pending=null;anim=null;fl=null;keys.clear();$("fly").style.display="none";setXmas(false);document.body.classList.remove("cine","earth");spawn("attic");
   say("Munich, 2100. Smog, drones, robots. And that humming under my bed.");ui();
 }
-function say(t){t=touchText(t);$("say").textContent=t;voice(t);clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
+function say(t){t=touchText(t);$("say").textContent=t;$("say").classList.remove("k");voice(t);clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
 const has=i=>S.inv.includes(i);
 
 /* hotspots as 3D boxes: [minx,miny,minz,maxx,maxy,maxz] */
@@ -34,6 +34,8 @@ const H={
   {n:"wall switch",b:[4.78,-5.15,10.7,5,-4.55,11.2]},
   ...WHEELS.map(([x,z],i)=>({n:"tire",i,b:[x-.17,-6.2,9+z-.38,x+.17,-5.45,9+z+.38]})),
   {n:"old car",b:[-.86,-5.9,6.8,.86,-4.75,11.2]},
+  {n:kName(),b:[4.35,-5.32,6.75,4.78,S.kfix?-4.55:-4.68,7.25]},
+  {n:"cardboard box",b:[-4.66,-5.25,12.36,-4.14,-4.9,12.84]},
   {n:"garage door",b:[-2.2,-6.2,13.9,2.2,-3.6,14.05]},
  ],
  lab:()=>[
@@ -62,7 +64,7 @@ function act(v,o,item){
    "emergency generator":S.gen?"Humming away nicely.":"An emergency generator with a big red lever.",
    "wall switch":"A switch labelled GARAGE.",
    "tire":"A fat old tire.",
-   "old car":"A 1970s coupe. Orange paint, vinyl roof, real chrome.",
+   "old car":S.tape?"A 1970s coupe. Orange paint, vinyl roof, real chrome.":"A 1970s coupe. Orange paint, vinyl roof, real chrome. The glovebox is shut.",
    "garage door":S.gopen?"Open road.":"The garage door. Closed.",
    "server racks":"Thousands of blinking lights. Someone pays a huge power bill.",
    "big screen":"WORLD NETWORK: CONTROL MODE. One switch can end it.",
@@ -74,6 +76,16 @@ function act(v,o,item){
    "hatch":"A hatch with a small brass keyhole.",
    "secret passage":"A ladder leads down into blue light.",
   };
+  if(n==="little robot"||n==="Kringle")return kringleAct(v,item);
+  if(n==="cardboard box"){
+    if(v==="Look at"&&!item)return say(S.box?"Just old newspaper left in it.":"A dusty cardboard box. Someone wrote XMAS on it in red marker.");
+    if(S.box)return say("Just old newspaper left in it.");
+    S.box=true;S.inv.push("fairy lights");sfx("click");return say("Under some old newspaper: a tangle of fairy lights!");
+  }
+  if(n==="old car"&&v==="Open"&&!item){
+    if(S.tape)return say("Just old road maps in the glovebox now.");
+    S.tape=true;S.inv.push("cassette");sfx("clunk");return say("I open the glovebox. A cassette, hand-labelled: CHRISTMAS SONGS.");
+  }
   if(n==="book"){
     if(!o.special)return say(v==="Look at"?"Just a normal book.":"Nothing hidden in this one.");
     if(S.ikey)return say("Just a hollow book now.");
@@ -102,6 +114,8 @@ function act(v,o,item){
     if(!has("car key"))return say("I need the key.");
     if(!S.gen)return say("Not in the dark.");
     if(!S.gopen)return say("Not with the garage door closed. I'd choke on the fumes.");
+    if(!S.kp)return say("Wait. That little robot on the workbench... I can't just leave it down here in the dark.");
+    if(!S.kfix)return say("Not yet. I promised to help Kringle remember Christmas.");
     return startCar();
   }
   if(v==="Look at"){
@@ -166,7 +180,7 @@ function enter(room){
   say(room==="lab"?"Down we go...":room==="garage"?"Through the door...":"Up we go...");ui();
 }
 const dark=()=>!!S.on&&!S.gen&&(S.room==="lab"||S.room==="garage");
-const DIRECT=["door","emergency generator","wall switch","tire","old car"];
+const DIRECT=["door","emergency generator","wall switch","tire","old car","little robot","Kringle","cardboard box"];
 function choose(o){
   if(anim||!o||fl)return;
   if(dark()){
@@ -193,9 +207,11 @@ const ICON={
   "flashlight":svg('<g transform="rotate(-40 24 24)"><rect x="5" y="19" width="24" height="11" rx="3" fill="#d8392f"/><rect x="9" y="19" width="3" height="11" fill="#8f1f1a"/><path d="M29 18l9-4v21l-9-4z" fill="#b9c2cf"/><rect x="38" y="14" width="3" height="21" rx="1" fill="#fff2a8"/><rect x="15" y="16" width="6" height="3" rx="1" fill="#333a48"/></g>'),
   "iron key":keyArt("#aab4c4","#5b6476"),
   "brass key":keyArt("#f2b63d","#8a5d12"),
+  "fairy lights":svg('<path d="M4 10q10 14 20 4t20 8M6 34q10-12 20-2t18-6" fill="none" stroke="#2f5d3a" stroke-width="2.5"/><g stroke="#000a" stroke-width=".8"><circle cx="10" cy="16" r="4" fill="#ff3b4e"/><circle cx="20" cy="17" r="4" fill="#ffe66b"/><circle cx="31" cy="13" r="4" fill="#4ee08a"/><circle cx="41" cy="20" r="4" fill="#4aa8ff"/><circle cx="12" cy="30" r="4" fill="#ffe66b"/><circle cx="24" cy="32" r="4" fill="#4aa8ff"/><circle cx="37" cy="29" r="4" fill="#ff3b4e"/></g>'),
+  "cassette":svg('<rect x="3" y="11" width="42" height="27" rx="3" fill="#2b2f3a" stroke="#8892a8" stroke-width="1.5"/><rect x="9" y="15" width="30" height="9" rx="1" fill="#f4e9d0"/><path d="M12 20h24" stroke="#d8392f" stroke-width="2"/><circle cx="16" cy="30" r="4" fill="#d9dde6"/><circle cx="32" cy="30" r="4" fill="#d9dde6"/><rect x="20" y="27" width="8" height="6" fill="#111"/>'),
   "gloves":svg('<g fill="#e08a2e" stroke="#7a4310" stroke-width="1.5" stroke-linejoin="round"><path d="M5 40V20q0-3 3-3t3 3V12q0-3 3-3t3 3v-3q0-3 3-3t3 3v6q4-4 6-1t-4 12v14z"/><path d="M27 42V28q0-3 3-3t3 3v-6q0-3 3-3t3 3v2q3-3 5-1t0 6l-3 6v7z"/></g><path d="M5 35h18M27 37h14" stroke="#38445c" stroke-width="5"/>'),
 };
-const ABOUT={"flashlight":"Batteries still good.","iron key":"A small iron key. Smells of old paper.","brass key":"A small brass key.","gloves":"Thick work gloves.","steel key":"A steel key. Still smells of coffee.","hammer":"A heavy hammer.","car key":"A car key on a faded leather tag."};
+const ABOUT={"flashlight":"Batteries still good.","iron key":"A small iron key. Smells of old paper.","brass key":"A small brass key.","gloves":"Thick work gloves.","steel key":"A steel key. Still smells of coffee.","hammer":"A heavy hammer.","car key":"A car key on a faded leather tag.","fairy lights":"A tangle of fairy lights. Some bulbs still work.","cassette":"A cassette labelled CHRISTMAS SONGS, in neat handwriting."};
 function ui(){
   $("verbs").replaceChildren(...VERBS.map(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",verb===v);b.onclick=()=>{verb=verb===v?null:v;using=null;ui()};return b}));
   const inv=$("inv");
@@ -210,6 +226,7 @@ function hintText(){
     if(dark()&&!S.beam)return "Click the flashlight in your inventory.";
     if(S.room==="lab")return S.dopen?"Walk through the door.":"There's a door on the wall behind you.";
     if(!S.gen)return "The emergency generator is on the wall to your right as you come in.";
+    const k=kringleHint();if(k)return k;
     if(!S.gopen)return "Find the GARAGE switch on a side wall.";
     if(!S.ckey)return "Check the tires of the car, one by one.";
     return "Click the old car to start it.";
