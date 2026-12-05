@@ -84,7 +84,7 @@ body.touch #merry{top:calc(44px + env(safe-area-inset-top))}
   </div>
   <div id="sentence">WASD to walk</div>
   <div id="panel"><div id="verbs"></div><div id="inv"></div></div>
-  <div id="bar"><button id="hint">Hint</button><button id="music" aria-pressed="true">♪ Music</button><button id="restart">Restart</button></div>
+  <div id="bar"><button id="hint">Hint</button><button id="music" aria-pressed="true">♪ Music</button><button id="voice" aria-pressed="true">🗣 Voice</button><button id="restart">Restart</button></div>
 </div>
 <div id="intro" role="dialog" aria-label="Intro story">
   <div id="gate">EARTH RESCUE 2100<small>Click or press any key to begin</small></div>
@@ -123,7 +123,7 @@ function reset(){
   verb=null;using=null;hover=null;clearTimeout(pending);pending=null;anim=null;fl=null;keys.clear();$("fly").style.display="none";setXmas(false);document.body.classList.remove("cine","earth");spawn("attic");
   say("Munich, 2100. Smog, drones, robots. And that humming under my bed.");ui();
 }
-function say(t){t=touchText(t);$("say").textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
+function say(t){t=touchText(t);$("say").textContent=t;voice(t);clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
 const has=i=>S.inv.includes(i);
 
 /* hotspots as 3D boxes: [minx,miny,minz,maxx,maxy,maxz] */
@@ -1068,6 +1068,43 @@ function engineSound(){
   motor.o.frequency.setTargetAtTime(car?44+Math.abs(S.car.v)*14:36,t,.08);
   motor.g.gain.setTargetAtTime(!musicOn?0:car?.13:gen?.045:0,t,.1);
 }
+/* ---------- spoken text (ElevenLabs via the Flask server's /voice) ---------- */
+/* Plays through the game's Web Audio context, so it works on iOS once audio is
+   unlocked. Opened without the server, fetches fail and the game stays silent. */
+let voiceOn=localStorage.getItem("voice")!=="off",voiceGen=0,voiceSrc=null,voiceQ=[];
+const voiceBufs=new Map();
+function voiceStop(){voiceGen++;voiceQ=[];if(voiceSrc){try{voiceSrc.stop()}catch(e){}voiceSrc=null}}
+async function voiceLoad(text){
+  if(!voiceBufs.has(text))voiceBufs.set(text,fetch("voice?text="+encodeURIComponent(text))
+    .then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+    .then(b=>audio.decodeAudioData(b))
+    .catch(e=>{voiceBufs.delete(text);throw e}));
+  return voiceBufs.get(text);
+}
+async function voicePlay(gen){
+  if(gen!==voiceGen||voiceSrc||!voiceQ.length)return;
+  const text=voiceQ.shift();
+  if(voiceQ.length)voiceLoad(voiceQ[0]).catch(()=>{});  /* fetch the next line while this one plays */
+  let buf;try{buf=await voiceLoad(text)}catch(e){return voicePlay(gen)}
+  if(gen!==voiceGen)return;
+  const src=audio.createBufferSource(),g=audio.createGain();
+  g.gain.value=1.6;src.buffer=buf;src.connect(g).connect(audio.destination);
+  src.onended=()=>{if(voiceSrc===src){voiceSrc=null;voicePlay(gen)}};
+  voiceSrc=src;src.start();
+}
+/* voice(text) interrupts whatever is being said; voice(text,true) queues behind it */
+function voice(text,queue){
+  text=(text||"").trim();
+  if(!text||!voiceOn||!audio||location.protocol==="file:")return;
+  if(!queue)voiceStop();
+  voiceQ.push(text);voicePlay(voiceGen);
+}
+function toggleVoice(){
+  voiceOn=!voiceOn;localStorage.setItem("voice",voiceOn?"on":"off");
+  $("voice").setAttribute("aria-pressed",voiceOn);if(!voiceOn)voiceStop();
+}
+$("voice").setAttribute("aria-pressed",voiceOn);
+$("voice").onclick=toggleVoice;
 /* ---------- Earth data (hand-drawn, approximate coastlines) ---------- */
 const poly=s=>s.split(" ").map(p=>p.split(",").map(Number));
 const LAND=[
@@ -1353,8 +1390,10 @@ function frame(t){
     const age=(now()-fl.t0)/1000;
     let cap="";for(const[at,text]of CAPTIONS)if(age>=at)cap=text;
     if(TOUCH)cap=cap.replace("press R to play again","double-tap to play again");
-    if($("caption").textContent!==cap)$("caption").textContent=cap;
-    const onEarth=age>=END;document.body.classList.toggle("earth",age>=END+7);
+    const merry=age>=END+7;
+    if($("caption").textContent!==cap){$("caption").textContent=cap;if(!merry)voice(cap)}
+    const onEarth=age>=END;document.body.classList.toggle("earth",merry);
+    if(merry&&!fl.merry){fl.merry=true;voice("Merry Christmas!")}
     if(!onEarth){
       flightCamera(age);
       renderScene(t);post(t,smooth(18.8,END,age),0);
@@ -1453,6 +1492,7 @@ function endIntro(){
 function beginCrawl(){
   introRun=true;unlockAudio();
   $("gate").style.display="none";$("crawl").style.display="block";$("skiphint").style.display="block";
+  for(const el of $("story").children)voice(el.textContent,true);
   const story=$("story"),h=story.parentElement.clientHeight,total=h*.62+story.offsetHeight,t0=now();
   (function roll(){
     if(!introOn)return;

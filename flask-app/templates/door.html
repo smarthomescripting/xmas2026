@@ -1,8 +1,0 @@
-{% extends "base.html" %}
-{% block content %}
-<article class="card{% if locked %} locked{% endif %}">
-  {% if n %}{{ say("December " ~ n, tag="h2") }}{% endif %}
-  {{ say(message, tag="p", cls="message autoplay") }}
-  <a class="back" href="{{ url_for('index') }}">{{ say("Back to the calendar") }}</a>
-</article>
-{% endblock %}

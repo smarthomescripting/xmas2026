@@ -10,7 +10,7 @@ function reset(){
   verb=null;using=null;hover=null;clearTimeout(pending);pending=null;anim=null;fl=null;keys.clear();$("fly").style.display="none";setXmas(false);document.body.classList.remove("cine","earth");spawn("attic");
   say("Munich, 2100. Smog, drones, robots. And that humming under my bed.");ui();
 }
-function say(t){t=touchText(t);$("say").textContent=t;clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
+function say(t){t=touchText(t);$("say").textContent=t;voice(t);clearTimeout(sayT);sayT=setTimeout(()=>$("say").textContent="",1800+t.length*45)}
 const has=i=>S.inv.includes(i);
 
 /* hotspots as 3D boxes: [minx,miny,minz,maxx,maxy,maxz] */

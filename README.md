@@ -6,6 +6,26 @@ A 3D point-and-click adventure that runs in the browser. In the year 2100 robots
 
 Open `index.html` in a current browser (WebGL2 required). No server or dependencies are needed.
 
+## Play with voice
+
+Run the Flask server to hear every line of the game spoken, with voices from
+[ElevenLabs](https://elevenlabs.io): the intro story, everything the hero says,
+hints, flight captions and the ending.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env        # then put your ElevenLabs API key in .env
+.venv/bin/python app.py     # open http://localhost:5000
+```
+
+- Each line is generated once and cached in `audio_cache/`, so replaying costs nothing.
+  `.venv/bin/flask --app app prewarm` generates all lines up front.
+- Only text that appears in the game can be voiced (the server reads it from `index.html`),
+  so the server can't be used to spend your credits on other text.
+- `.env` and `audio_cache/` are git-ignored. Never commit your API key.
+- The 🗣 Voice button turns speech on and off. Opened as a plain file, the game stays silent.
+
 | | Desktop | Phone |
 |---|---|---|
 | Move / drive | WASD or arrow keys | Thumb stick |
@@ -13,6 +33,7 @@ Open `index.html` in a current browser (WebGL2 required). No server or dependenc
 | Use | Click | Tap |
 | Flight mode | F or button | Button |
 | Music | M or button | Button |
+| Voice | Button | Button |
 
 ## Build
 

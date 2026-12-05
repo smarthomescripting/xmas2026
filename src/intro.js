@@ -8,6 +8,7 @@ function endIntro(){
 function beginCrawl(){
   introRun=true;unlockAudio();
   $("gate").style.display="none";$("crawl").style.display="block";$("skiphint").style.display="block";
+  for(const el of $("story").children)voice(el.textContent,true);
   const story=$("story"),h=story.parentElement.clientHeight,total=h*.62+story.offsetHeight,t0=now();
   (function roll(){
     if(!introOn)return;

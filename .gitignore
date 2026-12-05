@@ -3,7 +3,7 @@
 .env.*
 !.env.example
 
-# Local audio cache
+# Local ElevenLabs audio cache
 audio_cache/
 
 # Python
