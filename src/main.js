@@ -283,8 +283,10 @@ function frame(t){
     const age=(now()-fl.t0)/1000;
     let cap="";for(const[at,text]of CAPTIONS)if(age>=at)cap=text;
     if(TOUCH)cap=cap.replace("press R to play again","double-tap to play again");
-    if($("caption").textContent!==cap)$("caption").textContent=cap;
-    const onEarth=age>=END;document.body.classList.toggle("earth",age>=END+7);
+    const merry=age>=END+7;
+    if($("caption").textContent!==cap){$("caption").textContent=cap;if(!merry)voice(cap)}
+    const onEarth=age>=END;document.body.classList.toggle("earth",merry);
+    if(merry&&!fl.merry){fl.merry=true;voice("Merry Christmas!")}
     if(!onEarth){
       flightCamera(age);
       renderScene(t);post(t,smooth(18.8,END,age),0);
