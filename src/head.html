@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Earth Rescue 2100</title>
+<style>
+/* cinematic night: deep navy, warm amber accent, always dark by design */
+:root{--bg:#07080f;--ink:#e8ecf8;--acc:#ffc766;--line:#262b40;--btn:#121522}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:var(--ink);background:var(--btn);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--acc);color:var(--acc);outline:none}
+button[aria-pressed="true"]{background:var(--acc);color:#1b1204;border-color:var(--acc)}
+#game{max-width:1100px;margin:0 auto;padding:8px}
+#stage{position:relative;aspect-ratio:16/9;width:100%}
+#view,#over{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:10px}
+#over{touch-action:none;cursor:crosshair;outline:none}
+#say{position:absolute;left:5%;right:5%;top:4%;text-align:center;font-weight:600;font-size:clamp(13px,2.2vw,20px);text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none}
+#sentence{color:var(--acc);text-align:center;padding:6px;min-height:34px}
+#panel{display:grid;grid-template-columns:3fr 2fr;gap:8px}
+#verbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#inv{border:1px solid var(--line);border-radius:8px;padding:5px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+#inv span{opacity:.5}
+#inv button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:5px 7px;min-width:68px}
+#inv svg{width:44px;height:44px;display:block}
+#bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:8px}
+@media(max-width:560px){#panel{grid-template-columns:1fr}#stage{aspect-ratio:4/3}}
+body.cine #stage{position:fixed;inset:0;aspect-ratio:auto;z-index:5;background:#000}
+body.cine #view,body.cine #over{border-radius:0}
+body.cine #over{cursor:grab}
+body.cine #panel,body.cine #sentence,body.cine #bar,body.cine #say{display:none}
+#fly{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:none;font-size:20px;font-weight:700;padding:12px 26px;background:#ffc766;color:#1b1204;border:0;box-shadow:0 0 26px #ffb020aa}
+#fly:hover,#fly:focus-visible{color:#000;outline:2px solid #fff}
+#caption{position:absolute;top:18px;left:10px;right:10px;text-align:center;letter-spacing:.18em;text-transform:uppercase;font-size:13px;text-shadow:0 2px 8px #000;pointer-events:none;display:none}
+body.cine #caption{display:block}
+#merry{position:absolute;left:0;right:0;top:44px;text-align:center;display:none;pointer-events:none;font:900 clamp(34px,9vw,92px)/1.1 Georgia,serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 8px #ff3b4e,0 0 22px #ff3b4e,3px 3px 0 #0b6b34}
+body.cine.x.earth #merry{display:block}
+body.cine.x.earth #caption{display:none}
+/* phones and tablets */
+#stick{position:absolute;left:12px;bottom:12px;width:112px;height:112px;border-radius:50%;display:none;touch-action:none;background:#0a0c1866;border:2px solid #ffc76688}
+#knob{position:absolute;left:30px;top:30px;width:48px;height:48px;border-radius:50%;background:#ffc766cc;box-shadow:0 2px 10px #000a;pointer-events:none}
+body.touch{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.touch button{touch-action:manipulation}
+body.touch button:hover:not([aria-pressed="true"]):not(#fly){border-color:var(--line);color:var(--ink)}
+body.touch #game{display:flex;flex-direction:column;max-width:none;height:100vh;height:100dvh;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+body.touch #stage{flex:1 1 0;min-height:0;aspect-ratio:auto;touch-action:none}
+body.touch #say{font-size:15px}
+body.touch #sentence{flex:none;height:30px;min-height:0;padding:5px 2px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touch #panel{flex:none;display:flex;flex-direction:column;gap:6px}
+body.touch #verbs button{min-height:40px;padding:6px 4px}
+body.touch #inv{flex:none;height:78px;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x}
+body.touch #inv button{flex:none;min-width:62px;padding:3px 5px}
+body.touch #inv svg{width:42px;height:42px}
+body.touch #bar{flex:none;margin-top:6px}
+body.touch #bar button{min-height:38px}
+body.touch #fly{left:auto;right:12px;bottom:20px;transform:none;font-size:17px;padding:14px 18px}
+body.touch #caption{top:calc(14px + env(safe-area-inset-top))}
+body.touch #merry{top:calc(44px + env(safe-area-inset-top))}
+@media (orientation:landscape){
+  body.touch #game{display:grid;grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:30px minmax(0,1fr) auto;grid-template-areas:"stage sentence" "stage panel" "stage bar";column-gap:8px}
+  body.touch #stage{grid-area:stage;height:100%}
+  body.touch #sentence{grid-area:sentence;font-size:11px}
+  body.touch #panel{grid-area:panel;min-height:0}
+  body.touch #verbs{grid-template-columns:repeat(2,1fr);gap:4px}
+  body.touch #verbs button{min-height:34px;padding:4px}
+  body.touch #inv{flex:1 1 0;height:auto;min-height:58px;flex-wrap:wrap;overflow:auto;touch-action:pan-y}
+  body.touch #inv svg{width:30px;height:30px}
+  body.touch #bar{grid-area:bar;flex-wrap:nowrap;gap:4px}
+  body.touch #bar button{padding:4px 8px;font-size:13px}
+  body.touch #merry{top:calc(8px + env(safe-area-inset-top));font-size:min(13vh,64px)}
+}
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="stage">
+    <canvas id="view"></canvas><canvas id="over" aria-label="3D game view. Click objects; drag to look around."></canvas>
+    <div id="say" aria-live="polite"></div>
+    <div id="caption"></div>
+    <div id="merry">MERRY X MAS</div>
+    <div id="stick" aria-label="Movement stick"><div id="knob"></div></div>
+    <button id="fly">🚀 Flight mode</button>
+  </div>
+  <div id="sentence">WASD to walk</div>
+  <div id="panel"><div id="verbs"></div><div id="inv"></div></div>
+  <div id="bar"><button id="hint">Hint</button><button id="music" aria-pressed="true">♪ Music</button><button id="restart">Restart</button></div>
+</div>
